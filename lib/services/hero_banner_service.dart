@@ -77,9 +77,11 @@ class HeroBannerService {
         _dio = dio ??
             Dio(
               BaseOptions(
-                connectTimeout: const Duration(seconds: 25),
-                sendTimeout: const Duration(seconds: 180),
-                receiveTimeout: const Duration(seconds: 90),
+                // On Flutter Web (XHR), Dio keeps connectTimeout active until response headers arrive,
+                // which includes the entire upload transfer time for multi-megabyte Base64 payloads.
+                connectTimeout: const Duration(minutes: 5),
+                sendTimeout: const Duration(minutes: 5),
+                receiveTimeout: const Duration(minutes: 3),
               ),
             );
 
@@ -298,6 +300,13 @@ class HeroBannerService {
     }
     if (serverMessage != null && serverMessage.isNotEmpty) {
       return serverMessage;
+    }
+    if (e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.sendTimeout ||
+        e.type == DioExceptionType.receiveTimeout) {
+      return isBroker
+          ? 'Timed out connecting to upload server. Check your internet connection and try again.'
+          : 'Video upload timed out before GitHub finished saving. Check your connection or try a slightly smaller MP4 clip.';
     }
     if (e.type == DioExceptionType.connectionError) {
       return isBroker
